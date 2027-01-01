@@ -1,75 +1,90 @@
-# 🏥 Eye Hospital Support & Automation WhatsApp Bot
+# Eye Hospital Support Bot (demo)
 
-An automated, lightweight WhatsApp assistant developed using `whatsapp-web.js` and `Node.js`. This bot is containerized with Docker to assist hospital administrative staff and security personnel in quickly fetching Standard Operating Procedures (SOPs), sterilization instructions, duty schedules, and encrypted document retrieval (PDFs).
+![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat-square&logo=nodedotjs&logoColor=white) ![WhatsApp](https://img.shields.io/badge/WhatsApp-25D366?style=flat-square&logo=whatsapp&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white) ![Express](https://img.shields.io/badge/Express-000000?style=flat-square&logo=express&logoColor=white)
 
----
+🌐 [العربية](README.ar.md)
 
-## ⚠️ Important Notice (Demo Version)
-> **NOTE:** This repository contains a **Demo** version of the application. All sensitive hospital infrastructure details, real medical personnel data, custom workflows, and production API tokens have been stripped out or mocked to maintain institutional security and privacy compliance. This code serves as public evidence of the bot's architectural design and core features.
+A Dockerized WhatsApp assistant built on whatsapp-web.js that gives hospital staff quick answers on procedures, sterilization steps and shift schedules, and sends the documents on request.
 
----
-
-## ✨ Features
-* **Automated Menu Navigation:** Intuitive numerical and keyword-based triage menu (e.g., handling variations like "تعقيم", "استقبال", "اس").
-* **Network-Aware Resilience:** Custom initialization guard (`checkInternetAndStart()`) that pings reliable servers to hold client runtime until network state changes stabilize.
-* **Media Handling Support:** Direct buffer pipelines utilizing `MessageMedia` to deliver documents (such as security shift tables) asynchronously over WhatsApp.
-* **Containerized Deployment:** Bundled via Docker using an optimized Puppeteer base image to handle underlying headless Chromium dependencies out-of-the-box.
-* **Lightweight Web Hook integration:** Built-in Express handler configured to bind cleanly to any container port mapping (e.g., Port `8080`).
+> ⚠️ **Demo version.** Hospital names, staff data, internal procedures and tokens were stripped or replaced with placeholders before publishing, so this repository shows the architecture and the interaction flow rather than a production deployment.
 
 ---
 
-## 🛠️ Architecture & Tech Stack
-* **Deployment OS:** Ubuntu Server (Optimized for headless LTS environments)
-* **Runtime Environment:** Node.js (v18+)
-* **Core Library:** whatsapp-web.js
-* **Web Framework:** Express.js
-* **Process Automation:** Native Child Processes for networking fallbacks.
-* **Containerization:** Docker (Headless Chromium Environment)
+## Overview
 
----
+The bot runs a headless Chromium through `whatsapp-web.js` with a local auth session, so the linked-device login survives restarts. Staff message the bot and pick from a numbered or keyword menu; the bot replies with the matching procedure text or sends a PDF through `MessageMedia`. An Express server keeps the process alive and exposes the container port, and an internet guard waits for connectivity before starting, which matters on a link that drops.
 
-## 🚀 Ubuntu Server Deployment & Installation
+## Features
 
-### 1. Prerequisites
-Update your Ubuntu package index and ensure Docker is active on your server:
+- **Menu navigation**, numeric and Arabic keyword matching (variations of تعقيم، استقبال، and similar) so staff do not need to remember exact wording.
+- **Document delivery**, PDFs such as shift tables are sent as WhatsApp media through a buffer, not a link.
+- **Connection guard**, `checkInternetAndStart()` pings out and retries every 10 seconds until the network is up before the client starts.
+- **Session persistence**, `LocalAuth` keeps the WhatsApp session inside the container, so a restart does not need a new QR scan.
+- **Docker packaging**, a Puppeteer base image with the Chromium sandbox flags needed to run as root in a container.
+- **Express server** bound to a container port so the process stays supervised and can be health-checked.
+
+## Tech Stack
+
+| Area | Stack |
+| :--- | :--- |
+| Runtime | Node.js 18+ |
+| WhatsApp | `whatsapp-web.js` 1.23 (Puppeteer 21) |
+| Web | Express 4 |
+| Linking | `qrcode-terminal` |
+| Packaging | Docker (headless Chromium) |
+| Platform | Ubuntu Server |
+
+## How it works
+
+1. A staff member messages the linked WhatsApp number.
+2. The bot matches the message against the menu: a number, or an Arabic keyword such as تعقيم or استقبال.
+3. It replies with the matching procedure text, or sends the document through `MessageMedia`.
+4. `LocalAuth` keeps the session inside the container and Express keeps the process alive on the mapped port, so a restart does not need a new QR scan.
+
+## Getting Started
+
+### With Node.js
+
 ```bash
-sudo apt update && sudo apt upgrade -y
-sudo apt install docker.io -y
-sudo systemctl enable --now docker
----
-2. Environment Setup
-Clone this repository to your active production directory and add your public-facing files (like security.pdf) into the project root:
-
-Bash
-cd /path/to/your/app
----
-3. Build & Run Container
-Execute the following commands to spin up the containerized instance:
-
-Bash
-# Build the Docker image
-sudo docker build -t eye-hospital-bot .
-
-# Run the container isolated on port 8080
-sudo docker run -d --name hospital-bot-instance -p 8080:8080 eye-hospital-bot
----
-4. Link WhatsApp (QR Generation)
-Check the Ubuntu container logs to scan the terminal-generated QR code directly from your SSH session:
-
-Bash
-sudo docker logs hospital-bot-instance
-Open WhatsApp on your mobile device -> Linked Devices -> Scan the terminal QR Code
----
-📂 Source File Structure
-index.js - Main entry point handling logic routing, automated responses, and network validation.
-
-Dockerfile - Customized configuration based on puppeteer/puppeteer ensuring all Chromium sandboxing configurations work safely under root contexts inside isolated Linux environments.
-
-package.json - Declares production standard dependencies.
-
-🔒 Security Compliance
-⚠️This bot uses LocalAuth strategies ensuring authentication tokens remain safely inside internal system folders, preventing cross-session credential leaks.
+git clone https://github.com/mohamedalnatsh/Eyes_Hospital_Bot_Local.git
+cd Eyes_Hospital_Bot_Local
+npm install
+npm start
 ```
-## 🛡️ Legal & Privacy Disclaimer
-This tool was built for educational and deployment simulation purposes. All sensitive hospital operational names, credentials, and network configurations in this public repository have been heavily obfuscated, modified, or completely replaced with placeholder mock data to strictly adhere to cybersecurity standards and privacy policies.
 
+A QR code prints in the terminal. On the phone: **WhatsApp → Linked devices → Link a device**, then scan it.
+
+### With Docker
+
+```bash
+sudo docker build -f Dockerfile.txt -t eye-hospital-bot .
+sudo docker run -d --name hospital-bot-instance -p 8080:8080 eye-hospital-bot
+sudo docker logs -f hospital-bot-instance   # the QR code appears here
+```
+
+## Notes
+
+Put the real documents next to `index.js` (for example `security.pdf`) and adjust the menu replies to your own procedures before running it for staff.
+
+## Project Structure
+
+```text
+Eyes_Hospital_Bot_Local/
+├── index.js          # client setup, internet guard, menu replies, media sending
+├── package.json      # whatsapp-web.js, puppeteer, express, qrcode-terminal
+├── Dockerfile.txt    # Puppeteer base image with the container flags
+├── security.pdf      # sample document the bot can send
+└── .gitignore
+```
+
+## Author
+
+**Mohamed Abdalnabi (AL-Natsha)**, front-end and software developer.
+
+- GitHub: [@mohamedalnatsh](https://github.com/mohamedalnatsh)
+- Portfolio: [mohamedalnatsh.github.io/portfolio](https://mohamedalnatsh.github.io/portfolio/)
+- Email: [mohamed.alnatsh@gmail.com](mailto:mohamed.alnatsh@gmail.com)
+
+## License
+
+No license file is included in this repository. Ask the author before reusing the code.
